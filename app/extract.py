@@ -38,3 +38,7 @@ if __name__ == "__main__":
   
   # The comment down print is used to check if the error handling works or not for invaild file format ,i.e anything aside from pdf. Error handlilng was handled several code above with the message raised invalid file format. 
   # print(extract_text("README.md"))
+
+
+def clean_text():
+ pass
