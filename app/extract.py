@@ -1,5 +1,5 @@
 import pdfplumber
-#os was imported to use os.path.exist function,to check whether the file i.e. uploaded resume works in the first place.
+#os was imported to use os.path.exist function,to check whether the file i.e. uploaded resume exist in the first place.
 import os
 #the down comment is just to check if pdfplumber has been succesfully imported.
 #print(pdfplumber.__version__)
@@ -23,7 +23,7 @@ def extract_text(filepath):
  store=[]
 #The loop if the file has multiple pages
  for page in opening.pages:
-   Ext=page.extract_text()
+   Ext=page.extract_text(x_tolerance=2)
    if Ext is None:
     store.append("")
    else:
