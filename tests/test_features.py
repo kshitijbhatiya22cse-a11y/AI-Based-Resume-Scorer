@@ -1,4 +1,4 @@
-from app.features import extract_features
+from app.features import extract_features,extract_cgpa
 
 TEXT = """Jane
 github.com/jane
@@ -18,3 +18,17 @@ def test_basic_features():
     assert f["has_linkedin"] == 0
     assert f["has_projects"] == 1
     assert f["has_experience"] == 0
+
+def test_cgpa_formats():
+    assert extract_cgpa("CGPA: 8.5/10") == 8.5
+    assert extract_cgpa("GPA 3.8/4.0") == 9.5
+    assert extract_cgpa("CGPA 8.2") == 8.2
+
+
+def test_cgpa_ignores_table_header():
+    text = "Percentage/CGPA\n2007- BTech in CS CGPA = 9.938/10"
+    assert extract_cgpa(text) == 9.94
+
+
+def test_cgpa_missing_returns_none():
+    assert extract_cgpa("no grades here") is None
