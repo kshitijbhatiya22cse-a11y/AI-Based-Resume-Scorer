@@ -33,8 +33,34 @@ def extract_features(text):
         "has_achievements": int(bool(sections.get("achievements"))),
         "has_cgpa": int(extract_cgpa(text) is not None),
         "cgpa": extract_cgpa(text) or 0.0,
+        "num_projects": count_projects(sections.get("projects", "")),   
     }
 
+
+BULLETS = ("•", "●", "▪", "◦", "-", "–", "*")
+
+
+def count_projects_by_bullets(projects_text):
+    """Count short title-like lines that are followed by a bullet line."""
+    lines = [line.strip() for line in projects_text.splitlines() if line.strip()]
+    count = 0
+    for i, line in enumerate(lines[:-1]):
+        looks_like_title = (
+            not line.startswith(BULLETS)
+            and not line.endswith(".")
+            and len(line.split()) <= 12
+        )
+        if looks_like_title and lines[i + 1].startswith(BULLETS):
+            count += 1
+    return count
+
+
+def count_projects(projects_text):
+    """Estimate the number of projects from title + bullet pairs."""
+    by_bullets = count_projects_by_bullets(projects_text)
+    if by_bullets:
+        return by_bullets
+    return 1 if projects_text.strip() else 0   # has text but no bullets: assume one project
 
 if __name__ == "__main__":
     from app.extract import extract_text

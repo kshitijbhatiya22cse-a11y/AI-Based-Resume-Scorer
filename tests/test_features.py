@@ -1,4 +1,4 @@
-from app.features import extract_features,extract_cgpa
+from app.features import extract_features,extract_cgpa,count_projects
 
 TEXT = """Jane
 github.com/jane
@@ -32,3 +32,15 @@ def test_cgpa_ignores_table_header():
 
 def test_cgpa_missing_returns_none():
     assert extract_cgpa("no grades here") is None
+
+def test_count_projects_without_dates_returns_one():
+    assert count_projects("Built an app\nUsed Flask") == 1
+
+
+def test_count_projects_empty_returns_zero():
+    assert count_projects("") == 0
+
+
+def test_count_projects_without_dates_uses_bullets():
+    text = "Resume Scorer\n• Built with Flask\n• Added tests\nCaptcha Reader\n• Used KNN"
+    assert count_projects(text) == 2
