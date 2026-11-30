@@ -27,3 +27,4 @@ def test_valid_pdf_returns_text():
      result = extract_text(SAMPLE)       # run the function on the real PDF
      assert isinstance(result, str)      # it returned a string
      assert len(result) > 0              # and the string isn't empty
+
