@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Scorer</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2230; --muted:#5d6678; --line:#e3e6ec;
+          --accent:#2f5bea; --good:#17794a; --goodbg:#e6f5ed; --bad:#a3361f; --badbg:#fbeae6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b1f29; --text:#e8ebf2; --muted:#9aa3b5; --line:#2b3140;
+            --accent:#6c8cff; --good:#5fd49b; --goodbg:#17352a; --bad:#ff9d86; --badbg:#3b2018; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  input[type=file] { width:100%; padding:10px; border:1px dashed var(--line); border-radius:8px;
+                     background:transparent; color:var(--text); }
+  button { margin-top:12px; width:100%; padding:12px; border:0; border-radius:8px; cursor:pointer;
+           background:var(--accent); color:#fff; font:inherit; font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; }
+  .error { color:var(--bad); background:var(--badbg); border-radius:8px; padding:10px 12px; margin-top:12px; }
+  .score { display:flex; align-items:baseline; gap:8px; }
+  .score b { font-size:3rem; line-height:1; }
+  .bar { height:8px; border-radius:4px; background:var(--line); margin:12px 0 4px; overflow:hidden; }
+  .bar span { display:block; height:100%; background:var(--accent); border-radius:4px; }
+  h2 { font-size:1rem; margin:0 0 10px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { padding:10px 12px; border-radius:8px; margin-bottom:8px; }
+  li.good { background:var(--goodbg); } li.bad { background:var(--badbg); }
+  li strong { display:block; } li.good strong { color:var(--good); } li.bad strong { color:var(--bad); }
+  li span { color:var(--muted); font-size:.92rem; }
+  .note { color:var(--muted); font-size:.85rem; }
+  [hidden] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Resume Scorer</h1>
+  <p class="sub">Upload a CS-student resume as a PDF and see a placement readiness score with tips.</p>
+
+  <form id="form" class="card">
+    <input id="file" type="file" accept="application/pdf,.pdf" required>
+    <button id="go" type="submit">Score my resume</button>
+    <div id="error" class="error" hidden></div>
+  </form>
+
+  <div id="result" hidden>
+    <div class="card">
+      <div class="score"><b id="score">0</b><span>/ 100</span></div>
+      <div class="bar"><span id="fill" style="width:0"></span></div>
+      <div class="note">An average resume scores about <span id="baseline"></span>.</div>
+    </div>
+    <div class="card" id="goodBox"><h2>What is helping</h2><ul id="good"></ul></div>
+    <div class="card" id="badBox"><h2>What to improve</h2><ul id="bad"></ul></div>
+  </div>
+
+  <p class="note">Your PDF is read in memory and deleted right after scoring. The score comes from a model
+  trained on synthetic resumes scored with a rubric, so treat it as a guide, not a verdict.</p>
+</main>
+
+<script>
+const form = document.getElementById("form"), go = document.getElementById("go");
+const errorBox = document.getElementById("error"), result = document.getElementById("result");
+
+function fill(listId, boxId, items, sign) {
+  const list = document.getElementById(listId);
+  list.replaceChildren();
+  items.forEach(item => {
+    const li = document.createElement("li");
+    li.className = sign > 0 ? "good" : "bad";
+    const strong = document.createElement("strong");
+    strong.textContent = (sign > 0 ? "+" : "") + item.points.toFixed(1) + " points: " + item.name;
+    li.append(strong);
+    if (sign < 0) { const s = document.createElement("span"); s.textContent = item.tip; li.append(s); }
+    list.append(li);
+  });
+  document.getElementById(boxId).hidden = items.length === 0;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  errorBox.hidden = true; result.hidden = true; go.disabled = true; go.textContent = "Scoring...";
+  try {
+    const body = new FormData();
+    body.append("file", document.getElementById("file").files[0]);
+    const response = await fetch("/api/score", { method: "POST", body });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Something went wrong.");
+    document.getElementById("score").textContent = data.score;
+    document.getElementById("fill").style.width = data.score + "%";
+    document.getElementById("baseline").textContent = Math.round(data.baseline);
+    fill("good", "goodBox", data.strengths, 1);
+    fill("bad", "badBox", data.improvements, -1);
+    result.hidden = false;
+  } catch (err) {
+    errorBox.textContent = err.message; errorBox.hidden = false;
+  } finally {
+    go.disabled = false; go.textContent = "Score my resume";
+  }
+});
+</script>
+</body>
+</html>
